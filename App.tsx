@@ -1,20 +1,36 @@
+import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-export default function App() {
+import { AppNavigator } from './src/navigation/AppNavigator';
+import { buildNavigationTheme } from './src/theme/navigationTheme';
+import { ThemeProvider, useAppTheme } from './src/theme/ThemeContext';
+
+function ThemedNavigation() {
+  const { theme, resolvedMode } = useAppTheme();
+  const navTheme = useMemo(
+    () => buildNavigationTheme(theme, resolvedMode === 'dark'),
+    [theme, resolvedMode]
+  );
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <NavigationContainer theme={navTheme}>
+      <StatusBar style={resolvedMode === 'dark' ? 'light' : 'dark'} />
+      <AppNavigator />
+    </NavigationContainer>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <ThemedNavigation />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

@@ -127,7 +127,7 @@ function createStyles(theme: ThemeTokens) {
     headerButton: {
       paddingHorizontal: 10,
       paddingVertical: 6,
-      borderRadius: 8,
+      borderRadius: 2,
     },
     headerButtonPressed: {
       backgroundColor: theme.surface2,
@@ -140,7 +140,7 @@ function createStyles(theme: ThemeTokens) {
     fallbackCard: {
       margin: 20,
       padding: 22,
-      borderRadius: 12,
+      borderRadius: 2,
       backgroundColor: theme.card,
       borderWidth: 1,
       borderColor: theme.cardBorder,
@@ -161,7 +161,7 @@ function createStyles(theme: ThemeTokens) {
       alignSelf: 'flex-start',
       minHeight: 44,
       paddingHorizontal: 18,
-      borderRadius: 10,
+      borderRadius: 2,
       backgroundColor: theme.accent,
       alignItems: 'center',
       justifyContent: 'center',

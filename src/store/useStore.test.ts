@@ -81,4 +81,86 @@ describe('useSetlistStore', () => {
     expect(useSetlistStore.getState().songs).toEqual([]);
     expect(useSetlistStore.getState().setlists).toEqual([]);
   });
+
+  it('supports delete and remake with same setlist name', () => {
+    const store = useSetlistStore.getState();
+    store.addSetlist({ id: 'set-1', name: 'Weekend', songIds: [] });
+    store.deleteSetlist('set-1');
+    store.addSetlist({ id: 'set-2', name: 'Weekend', songIds: [] });
+
+    expect(useSetlistStore.getState().setlists).toHaveLength(1);
+    expect(useSetlistStore.getState().setlists[0]?.id).toBe('set-2');
+    expect(useSetlistStore.getState().setlists[0]?.name).toBe('Weekend');
+  });
+
+  it('removes deleted song from multiple setlists', () => {
+    const store = useSetlistStore.getState();
+    store.addSong(songA);
+    store.addSong(songB);
+    store.addSetlist({ id: 'set-1', name: 'A', songIds: [songA.id, songB.id] });
+    store.addSetlist({ id: 'set-2', name: 'B', songIds: [songA.id] });
+
+    store.deleteSong(songA.id);
+
+    const set1 = useSetlistStore.getState().setlists.find((s) => s.id === 'set-1');
+    const set2 = useSetlistStore.getState().setlists.find((s) => s.id === 'set-2');
+    expect(set1?.songIds).toEqual([songB.id]);
+    expect(set2?.songIds).toEqual([]);
+  });
+
+  it('ignores invalid reorder boundaries and no-op moves', () => {
+    const store = useSetlistStore.getState();
+    store.addSetlist({
+      id: 'set-1',
+      name: 'Set 1',
+      songIds: ['song-1', 'song-2', 'song-3'],
+    });
+
+    store.reorderSetlistSongs('set-1', -1, 1);
+    store.reorderSetlistSongs('set-1', 1, 99);
+    store.reorderSetlistSongs('set-1', 1, 1);
+
+    expect(useSetlistStore.getState().setlists[0]?.songIds).toEqual([
+      'song-1',
+      'song-2',
+      'song-3',
+    ]);
+  });
+
+  it('supports duplicate chains and independent rename collisions', () => {
+    const store = useSetlistStore.getState();
+    store.addSetlist({ id: 'set-1', name: 'Main Set', songIds: [songA.id] });
+    store.duplicateSetlist('set-1');
+    const copyOne = useSetlistStore
+      .getState()
+      .setlists.find((s) => s.id !== 'set-1');
+
+    expect(copyOne).toBeTruthy();
+    if (!copyOne) {
+      throw new Error('copyOne should exist');
+    }
+
+    store.duplicateSetlist(copyOne.id);
+    const all = useSetlistStore.getState().setlists;
+    expect(all).toHaveLength(3);
+
+    store.renameSetlist('set-1', 'Shared Name');
+    store.renameSetlist(copyOne.id, 'Shared Name');
+    expect(useSetlistStore.getState().setlists[0]?.name).toBe('Shared Name');
+    expect(useSetlistStore.getState().setlists[1]?.name).toBe('Shared Name');
+  });
+
+  it('does not rename setlist when name is whitespace', () => {
+    const store = useSetlistStore.getState();
+    store.addSetlist({ id: 'set-1', name: 'Original', songIds: [] });
+    store.renameSetlist('set-1', '   ');
+    expect(useSetlistStore.getState().setlists[0]?.name).toBe('Original');
+  });
+
+  it('clearAll is safe when store is already empty', () => {
+    const store = useSetlistStore.getState();
+    store.clearAll();
+    expect(useSetlistStore.getState().songs).toEqual([]);
+    expect(useSetlistStore.getState().setlists).toEqual([]);
+  });
 });

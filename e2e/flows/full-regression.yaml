@@ -1,0 +1,38 @@
+appId: com.taeyo.setlistapp
+---
+- launchApp
+- assertVisible: "Library"
+
+# Create -> edit -> back
+- tapOn: "Setlists"
+- tapOn: "Name your setlist"
+- inputText: "Full Regression Set"
+- tapOn: "Create"
+- assertVisible: "Rename setlist"
+- tapOn: "Setlists"
+- assertVisible: "Full Regression Set"
+
+# Remake with same name
+- longPressOn: "Full Regression Set"
+- assertVisible: "Choose an action"
+- tapOn: "Delete"
+- tapOn: "Delete"
+- tapOn: "Name your setlist"
+- inputText: "Full Regression Set"
+- tapOn: "Create"
+- tapOn: "Setlists"
+- assertVisible: "Full Regression Set"
+
+# Search behavior
+- tapOn: "Search setlists or songs"
+- inputText: "Regression"
+- assertVisible: "Full Regression Set"
+
+# Clear all from settings
+- tapOn: "Settings"
+- assertVisible: "Settings"
+- scroll
+- tapOn: "Clear all data"
+- tapOn: "Clear everything"
+- tapOn: "Setlists"
+- assertVisible: "No setlists yet. Create one above."

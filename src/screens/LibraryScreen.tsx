@@ -1,6 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
-import { useMemo, useState } from 'react';
+import * as FileSystem from 'expo-file-system/legacy';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -14,6 +16,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SwipeableRow } from '../components/SwipeableRow';
+import {
+  copyImportSourceToLibrary,
+  importSongFromSource,
+} from '../services/importSong';
 import { useSetlistStore } from '../store/useStore';
 import { useAppTheme } from '../theme/ThemeContext';
 import { cardShadow, touchMin, type ThemeTokens } from '../theme/tokens';
@@ -21,27 +27,11 @@ import type { LibraryStackParamList } from '../types';
 
 type Props = NativeStackScreenProps<LibraryStackParamList, 'Library'>;
 
-/** Keeps content:// and file:// as-is; adds file:// only for plain filesystem paths. */
-function normalizeDocumentUri(uri: string): string {
-  if (
-    uri.startsWith('file://') ||
-    uri.startsWith('content://') ||
-    uri.startsWith('ph://') ||
-    uri.startsWith('assets-library://')
-  ) {
-    return uri;
-  }
-  return `file://${uri}`;
-}
-
-function createId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export function LibraryScreen({ navigation }: Props) {
   const { theme } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
+  const [focusTick, setFocusTick] = useState(0);
   const songs = useSetlistStore((state) => state.songs);
   const addSong = useSetlistStore((state) => state.addSong);
   const deleteSong = useSetlistStore((state) => state.deleteSong);
@@ -72,15 +62,21 @@ export function LibraryScreen({ navigation }: Props) {
       }
 
       const pickedFile = result.assets[0];
-      const displayName = pickedFile.name ?? 'document.pdf';
-      const titleWithoutExt = displayName.replace(/\.pdf$/i, '').trim();
-
-      addSong({
-        id: createId(),
-        title: titleWithoutExt || 'Untitled',
-        fileName: displayName,
-        localUri: normalizeDocumentUri(pickedFile.uri),
+      const persistentSource = await copyImportSourceToLibrary({
+        uri: pickedFile.uri,
+        fileName: pickedFile.name,
+        mimeType: pickedFile.mimeType,
       });
+      const imported = importSongFromSource(songs, persistentSource);
+      if (imported.status === 'imported') {
+        addSong(imported.song);
+        return;
+      }
+      if (imported.status === 'duplicate') {
+        Alert.alert('Already in library', 'That PDF is already in your library.');
+        return;
+      }
+      Alert.alert('Unsupported file', 'Only PDF files can be imported.');
     } catch {
       Alert.alert('Import failed', 'Could not import the selected PDF file.');
     }
@@ -101,9 +97,25 @@ export function LibraryScreen({ navigation }: Props) {
     );
   };
 
-  const previewSong = (localUri: string, title: string) => {
+  const previewSong = async (localUri: string, title: string) => {
+    if (localUri.startsWith('file://')) {
+      const info = await FileSystem.getInfoAsync(localUri);
+      if (!info.exists) {
+        Alert.alert(
+          'File unavailable',
+          'This PDF is no longer available at its saved location. Please re-import it from your device.'
+        );
+        return;
+      }
+    }
     navigation.navigate('PDFViewer', { localUri, title });
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      setFocusTick((v) => v + 1);
+    }, [])
+  );
 
   return (
     <View style={styles.screen}>
@@ -115,7 +127,7 @@ export function LibraryScreen({ navigation }: Props) {
       >
         <View style={styles.headerTextWrap}>
           <Text style={styles.headerTitle}>Library</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text style={styles.countPillLabel}>
             {songs.length} {songs.length === 1 ? 'chart' : 'charts'}
           </Text>
         </View>
@@ -131,12 +143,13 @@ export function LibraryScreen({ navigation }: Props) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search songs"
+          placeholder="Search by title or filename"
           placeholderTextColor={theme.textMuted}
           style={styles.searchInput}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
+          accessibilityLabel="Search songs in library"
         />
       </View>
 
@@ -163,9 +176,10 @@ export function LibraryScreen({ navigation }: Props) {
         ]}
         renderItem={({ item }) => (
           <SwipeableRow
+            key={`${item.id}-${focusTick}`}
             onDelete={() => confirmDelete(item.id, item.title)}
             accessibilityLabel={`Delete ${item.title}`}
-            borderRadius={12}
+            borderRadius={0}
           >
             <Pressable
               onPress={() => previewSong(item.localUri, item.title)}
@@ -219,7 +233,7 @@ function createStyles(theme: ThemeTokens) {
       backgroundColor: theme.card,
       borderBottomWidth: StyleSheet.hairlineWidth,
       paddingHorizontal: 20,
-      paddingBottom: 12,
+      paddingBottom: 14,
       flexDirection: 'row',
       alignItems: 'flex-end',
       justifyContent: 'space-between',
@@ -235,7 +249,12 @@ function createStyles(theme: ThemeTokens) {
       letterSpacing: -0.2,
     },
     headerSubtitle: {
-      marginTop: 2,
+      marginTop: 4,
+      color: theme.textMuted,
+      fontSize: 14,
+      fontWeight: '500',
+    },
+    countPillLabel: {
       color: theme.textMuted,
       fontSize: 13,
       fontWeight: '600',
@@ -261,7 +280,7 @@ function createStyles(theme: ThemeTokens) {
     },
     searchInput: {
       minHeight: touchMin,
-      borderRadius: 12,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.inputBorder,
       backgroundColor: theme.inputBg,
@@ -279,9 +298,10 @@ function createStyles(theme: ThemeTokens) {
     },
     card: {
       backgroundColor: theme.card,
-      borderRadius: 12,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      overflow: 'hidden',
     },
     cardPressed: {
       backgroundColor: theme.surface2,
@@ -297,8 +317,8 @@ function createStyles(theme: ThemeTokens) {
     songIcon: {
       width: 40,
       height: 40,
-      borderRadius: 10,
-      backgroundColor: theme.surface2,
+      borderRadius: 2,
+      backgroundColor: theme.backgroundElevated,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       alignItems: 'center',
@@ -321,7 +341,7 @@ function createStyles(theme: ThemeTokens) {
       color: theme.textPrimary,
     },
     songFileName: {
-      marginTop: 3,
+      marginTop: 4,
       fontSize: 12,
       fontWeight: '500',
       color: theme.textMuted,
@@ -354,7 +374,7 @@ function createStyles(theme: ThemeTokens) {
       right: 20,
       width: 58,
       height: 58,
-      borderRadius: 29,
+      borderRadius: 2,
       backgroundColor: theme.accent,
       alignItems: 'center',
       justifyContent: 'center',

@@ -236,7 +236,7 @@ export function SetlistDetailScreen({ navigation, route }: Props) {
                 onDelete={() => handleConfirmRemove(song.id, song.title)}
                 deleteLabel="Remove"
                 accessibilityLabel={`Remove ${song.title} from setlist`}
-                borderRadius={12}
+                borderRadius={0}
               >
                 <View style={[styles.card, cardShadow(theme)]}>
                   <Pressable
@@ -388,7 +388,7 @@ function createStyles(theme: ThemeTokens) {
     },
     headerCard: {
       backgroundColor: theme.card,
-      borderRadius: 12,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       padding: 18,
@@ -410,7 +410,7 @@ function createStyles(theme: ThemeTokens) {
       alignSelf: 'flex-start',
       minHeight: 40,
       paddingHorizontal: 14,
-      borderRadius: 10,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       backgroundColor: theme.surface2,
@@ -433,7 +433,7 @@ function createStyles(theme: ThemeTokens) {
     searchInput: {
       borderWidth: 1,
       borderColor: theme.inputBorder,
-      borderRadius: 12,
+      borderRadius: 2,
       minHeight: touchMin,
       paddingHorizontal: 14,
       color: theme.textPrimary,
@@ -451,7 +451,7 @@ function createStyles(theme: ThemeTokens) {
       gap: 10,
     },
     card: {
-      borderRadius: 12,
+      borderRadius: 2,
       backgroundColor: theme.card,
       borderWidth: 1,
       borderColor: theme.cardBorder,
@@ -474,8 +474,8 @@ function createStyles(theme: ThemeTokens) {
     positionChip: {
       width: 32,
       height: 32,
-      borderRadius: 16,
-      backgroundColor: theme.surface2,
+      borderRadius: 2,
+      backgroundColor: theme.backgroundElevated,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       alignItems: 'center',
@@ -536,7 +536,7 @@ function createStyles(theme: ThemeTokens) {
     libraryCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      borderRadius: 12,
+      borderRadius: 2,
       backgroundColor: theme.card,
       borderWidth: 1,
       borderColor: theme.cardBorder,
@@ -554,7 +554,7 @@ function createStyles(theme: ThemeTokens) {
       minHeight: 40,
       minWidth: 64,
       paddingHorizontal: 14,
-      borderRadius: 10,
+      borderRadius: 2,
       backgroundColor: theme.accent,
       alignItems: 'center',
       justifyContent: 'center',
@@ -575,7 +575,7 @@ function createStyles(theme: ThemeTokens) {
       width: '100%',
       maxWidth: 420,
       backgroundColor: theme.card,
-      borderRadius: 14,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       padding: 18,
@@ -594,7 +594,7 @@ function createStyles(theme: ThemeTokens) {
     modalSecondary: {
       minHeight: 44,
       paddingHorizontal: 16,
-      borderRadius: 10,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       backgroundColor: theme.surface2,
@@ -609,7 +609,7 @@ function createStyles(theme: ThemeTokens) {
     modalPrimary: {
       minHeight: 44,
       paddingHorizontal: 18,
-      borderRadius: 10,
+      borderRadius: 2,
       backgroundColor: theme.accent,
       alignItems: 'center',
       justifyContent: 'center',

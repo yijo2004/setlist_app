@@ -1,0 +1,12 @@
+appId: com.taeyo.setlistapp
+---
+- launchApp
+- assertVisible: "Library"
+- tapOn: "Setlists"
+- assertVisible: "Setlists"
+- tapOn: "Name your setlist"
+- inputText: "Smoke Set"
+- tapOn: "Create"
+- assertVisible: "Rename setlist"
+- tapOn: "Setlists"
+- assertVisible: "Smoke Set"

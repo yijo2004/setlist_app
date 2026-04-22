@@ -1,9 +1,11 @@
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -26,14 +28,27 @@ function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function createDefaultSetlistName(existingNames: string[]): string {
+  const base = 'New Setlist';
+  const normalized = new Set(existingNames.map((name) => name.trim().toLowerCase()));
+  if (!normalized.has(base.toLowerCase())) {
+    return base;
+  }
+  let index = 2;
+  while (normalized.has(`${base} ${index}`.toLowerCase())) {
+    index += 1;
+  }
+  return `${base} ${index}`;
+}
+
 export function SetlistsScreen({ navigation }: Props) {
   const { theme } = useAppTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const [setlistName, setSetlistName] = useState('');
   const [query, setQuery] = useState('');
   const [mergingSetlistId, setMergingSetlistId] = useState<string | null>(null);
+  const [swipeRemountTick, setSwipeRemountTick] = useState(0);
 
   const setlists = useSetlistStore((state) => state.setlists);
   const songs = useSetlistStore((state) => state.songs);
@@ -42,18 +57,23 @@ export function SetlistsScreen({ navigation }: Props) {
   const duplicateSetlist = useSetlistStore((state) => state.duplicateSetlist);
 
   const handleCreateSetlist = () => {
-    const trimmed = setlistName.trim();
-    if (!trimmed) {
-      return;
-    }
-
+    const defaultName = createDefaultSetlistName(setlists.map((setlist) => setlist.name));
+    const newId = createId();
     addSetlist({
-      id: createId(),
-      name: trimmed,
+      id: newId,
+      name: defaultName,
       songIds: [],
     });
-    setSetlistName('');
+    Keyboard.dismiss();
+    navigation.navigate('SetlistDetail', { setlistId: newId });
   };
+
+  useFocusEffect(
+    useCallback(() => {
+      Keyboard.dismiss();
+      setSwipeRemountTick((v) => v + 1);
+    }, [])
+  );
 
   const orderedSongsForSetlist = (songIds: string[]): Song[] =>
     songIds
@@ -162,7 +182,7 @@ export function SetlistsScreen({ navigation }: Props) {
       >
         <View style={styles.headerTextWrap}>
           <Text style={styles.headerTitle}>Setlists</Text>
-          <Text style={styles.headerSubtitle}>
+          <Text style={styles.countPillLabel}>
             {setlists.length} {setlists.length === 1 ? 'setlist' : 'setlists'}
           </Text>
         </View>
@@ -177,34 +197,8 @@ export function SetlistsScreen({ navigation }: Props) {
 
       <View style={styles.intro}>
         <Text style={styles.introSubtitle}>
-          Tap to open combined PDF · Long-press for more · Swipe left to delete
+          Tap to open combined PDF. Long-press for actions. Swipe left to delete. Use + to create a new setlist.
         </Text>
-      </View>
-
-      <View style={[styles.createCard, cardShadow(theme)]}>
-        <Text style={styles.fieldLabel}>New setlist</Text>
-        <View style={styles.createRow}>
-          <TextInput
-            value={setlistName}
-            onChangeText={setSetlistName}
-            style={styles.input}
-            placeholder="Name your setlist"
-            placeholderTextColor={theme.textMuted}
-            returnKeyType="done"
-            onSubmitEditing={handleCreateSetlist}
-          />
-          <TouchableOpacity
-            style={[
-              styles.primaryButton,
-              setlistName.trim().length === 0 ? styles.primaryButtonDisabled : null,
-            ]}
-            onPress={handleCreateSetlist}
-            disabled={setlistName.trim().length === 0}
-            activeOpacity={0.88}
-          >
-            <Text style={styles.primaryButtonText}>Create</Text>
-          </TouchableOpacity>
-        </View>
       </View>
 
       <View style={styles.searchWrap}>
@@ -217,6 +211,7 @@ export function SetlistsScreen({ navigation }: Props) {
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
+          accessibilityLabel="Search setlists and songs"
         />
       </View>
 
@@ -224,11 +219,16 @@ export function SetlistsScreen({ navigation }: Props) {
         data={filteredSetlists}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
-          <Text style={styles.emptyText}>
-            {query.trim()
-              ? 'No matching setlists found.'
-              : 'No setlists yet. Create one above.'}
-          </Text>
+          <View style={styles.emptyWrap}>
+            <Text style={styles.emptyTitle}>
+              {query.trim() ? 'No matching setlists' : 'No setlists yet'}
+            </Text>
+            <Text style={styles.emptyText}>
+              {query.trim()
+                ? 'Try another keyword or clear your search.'
+                : 'Tap the + button to create a setlist.'}
+            </Text>
+          </View>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         keyboardShouldPersistTaps="handled"
@@ -237,11 +237,12 @@ export function SetlistsScreen({ navigation }: Props) {
         }
         renderItem={({ item }) => (
           <SwipeableRow
+            key={`${item.id}-${swipeRemountTick}`}
             onDelete={() => confirmDelete(item.id, item.name)}
             accessibilityLabel={`Delete ${item.name}`}
-            borderRadius={12}
+            borderRadius={0}
           >
-            <View style={[styles.rowCard, cardShadow(theme)]}>
+            <View style={styles.rowCard}>
               <Pressable
                 onPress={() => openCombinedPdf(item.id, item.name)}
                 onLongPress={() => openLongPressMenu(item.id, item.name)}
@@ -280,6 +281,15 @@ export function SetlistsScreen({ navigation }: Props) {
           </SwipeableRow>
         )}
       />
+      <TouchableOpacity
+        style={[styles.fab, { bottom: 24 + insets.bottom }, cardShadow(theme)]}
+        onPress={handleCreateSetlist}
+        accessibilityRole="button"
+        accessibilityLabel="Create setlist"
+        activeOpacity={0.85}
+      >
+        <Text style={styles.fabIcon}>＋</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -294,7 +304,7 @@ function createStyles(theme: ThemeTokens) {
       backgroundColor: theme.card,
       borderBottomWidth: StyleSheet.hairlineWidth,
       paddingHorizontal: 20,
-      paddingBottom: 12,
+      paddingBottom: 14,
       flexDirection: 'row',
       alignItems: 'flex-end',
       justifyContent: 'space-between',
@@ -310,8 +320,14 @@ function createStyles(theme: ThemeTokens) {
       letterSpacing: -0.2,
     },
     headerSubtitle: {
-      marginTop: 2,
+      marginTop: 4,
       color: theme.textMuted,
+      fontSize: 13,
+      fontWeight: '500',
+    },
+    countPillLabel: {
+      color: theme.textMuted,
+      marginTop: 2,
       fontSize: 13,
       fontWeight: '600',
     },
@@ -339,59 +355,9 @@ function createStyles(theme: ThemeTokens) {
       fontWeight: '500',
       color: theme.textSecondary,
     },
-    createCard: {
-      marginHorizontal: 20,
-      marginBottom: 16,
-      padding: 14,
-      borderRadius: 12,
-      backgroundColor: theme.card,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      gap: 10,
-    },
-    fieldLabel: {
-      fontSize: 12,
-      fontWeight: '800',
-      color: theme.textMuted,
-      textTransform: 'uppercase',
-      letterSpacing: 0.7,
-    },
-    createRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-    },
-    input: {
-      flex: 1,
-      borderWidth: 1,
-      borderColor: theme.inputBorder,
-      borderRadius: 10,
-      paddingHorizontal: 14,
-      minHeight: touchMin,
-      fontSize: 16,
-      fontWeight: '600',
-      color: theme.textPrimary,
-      backgroundColor: theme.inputBg,
-    },
-    primaryButton: {
-      backgroundColor: theme.accent,
-      borderRadius: 10,
-      minHeight: touchMin,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 18,
-    },
-    primaryButtonDisabled: {
-      opacity: 0.4,
-    },
-    primaryButtonText: {
-      color: theme.onAccent,
-      fontWeight: '800',
-      fontSize: 15,
-    },
     listContent: {
       paddingHorizontal: 20,
-      paddingBottom: 28,
+      paddingBottom: 110,
     },
     searchWrap: {
       paddingHorizontal: 20,
@@ -399,7 +365,7 @@ function createStyles(theme: ThemeTokens) {
     },
     searchInput: {
       minHeight: touchMin,
-      borderRadius: 12,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.inputBorder,
       backgroundColor: theme.inputBg,
@@ -426,7 +392,7 @@ function createStyles(theme: ThemeTokens) {
       lineHeight: 22,
     },
     rowCard: {
-      borderRadius: 12,
+      borderRadius: 2,
       backgroundColor: theme.card,
       borderWidth: 1,
       borderColor: theme.cardBorder,
@@ -470,7 +436,7 @@ function createStyles(theme: ThemeTokens) {
       minHeight: touchMin - 4,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.surface2,
+      backgroundColor: theme.backgroundElevated,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.separator,
     },
@@ -479,6 +445,34 @@ function createStyles(theme: ThemeTokens) {
       fontWeight: '800',
       fontSize: 14,
       letterSpacing: 0.3,
+    },
+    fab: {
+      position: 'absolute',
+      right: 20,
+      width: 58,
+      height: 58,
+      borderRadius: 2,
+      backgroundColor: theme.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: theme.accentPressed,
+    },
+    fabIcon: {
+      color: theme.onAccent,
+      fontSize: 32,
+      fontWeight: '300',
+      marginTop: -2,
+    },
+    emptyWrap: {
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      gap: 10,
+    },
+    emptyTitle: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: theme.textPrimary,
     },
   });
 }

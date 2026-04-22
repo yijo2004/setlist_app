@@ -19,7 +19,6 @@ const APP_VERSION = '1.0.0';
 const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
   { value: 'light', label: 'Light', hint: 'Bright theme, best for daytime rehearsals.' },
   { value: 'dark', label: 'Dark', hint: 'Stage-ready low-glare theme.' },
-  { value: 'auto', label: 'Match system', hint: 'Follow your device setting.' },
 ];
 
 export function SettingsScreen() {
@@ -68,6 +67,10 @@ export function SettingsScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
+        <Text style={styles.pageIntro}>
+          Tune appearance and manage your local app data.
+        </Text>
+
         <Text style={styles.sectionLabel}>Appearance</Text>
         <View style={[styles.card, cardShadow(theme)]}>
           {THEME_OPTIONS.map((opt, index) => {
@@ -102,7 +105,7 @@ export function SettingsScreen() {
           })}
         </View>
 
-        <Text style={styles.sectionLabel}>Library stats</Text>
+        <Text style={styles.sectionLabel}>Library Stats</Text>
         <View style={[styles.card, cardShadow(theme)]}>
           <View style={styles.statsRow}>
             <View style={styles.statBlock}>
@@ -118,6 +121,18 @@ export function SettingsScreen() {
                 {setlistCount === 1 ? 'Setlist' : 'Setlists'}
               </Text>
             </View>
+          </View>
+        </View>
+
+        <Text style={styles.sectionLabel}>About</Text>
+        <View style={[styles.card, cardShadow(theme)]}>
+          <View style={styles.aboutRow}>
+            <Text style={styles.aboutKey}>Version</Text>
+            <Text style={styles.aboutValue}>{APP_VERSION}</Text>
+          </View>
+          <View style={[styles.aboutRow, styles.aboutRowBorder]}>
+            <Text style={styles.aboutKey}>Built by</Text>
+            <Text style={styles.aboutValue}>yijo</Text>
           </View>
         </View>
 
@@ -137,18 +152,6 @@ export function SettingsScreen() {
               Remove every song reference and setlist from the app.
             </Text>
           </Pressable>
-        </View>
-
-        <Text style={styles.sectionLabel}>About</Text>
-        <View style={[styles.card, cardShadow(theme)]}>
-          <View style={styles.aboutRow}>
-            <Text style={styles.aboutKey}>Version</Text>
-            <Text style={styles.aboutValue}>{APP_VERSION}</Text>
-          </View>
-          <View style={[styles.aboutRow, styles.aboutRowBorder]}>
-            <Text style={styles.aboutKey}>Built with</Text>
-            <Text style={styles.aboutValue}>Expo · React Native</Text>
-          </View>
         </View>
 
         <Text style={styles.footer}>
@@ -182,21 +185,29 @@ function createStyles(theme: ThemeTokens) {
     },
     content: {
       padding: 20,
-      gap: 8,
+      gap: 10,
+    },
+    pageIntro: {
+      color: theme.textSecondary,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '500',
+      marginBottom: 2,
     },
     sectionLabel: {
-      marginTop: 12,
-      marginBottom: 8,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-      textTransform: 'uppercase',
+      marginTop: 14,
+      marginBottom: 6,
+      fontSize: 13,
+      fontWeight: '700',
       color: theme.textMuted,
-      paddingHorizontal: 4,
+      paddingHorizontal: 0,
+      paddingTop: 6,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.separator,
     },
     card: {
       backgroundColor: theme.card,
-      borderRadius: 12,
+      borderRadius: 2,
       borderWidth: 1,
       borderColor: theme.cardBorder,
       overflow: 'hidden',
@@ -205,7 +216,7 @@ function createStyles(theme: ThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 16,
-      paddingVertical: 14,
+      paddingVertical: 13,
       minHeight: touchMin,
       gap: 12,
     },
@@ -223,10 +234,10 @@ function createStyles(theme: ThemeTokens) {
     optionLabel: {
       color: theme.textPrimary,
       fontSize: 16,
-      fontWeight: '700',
+      fontWeight: '600',
     },
     optionHint: {
-      marginTop: 2,
+      marginTop: 3,
       color: theme.textMuted,
       fontSize: 13,
       fontWeight: '500',
@@ -234,7 +245,7 @@ function createStyles(theme: ThemeTokens) {
     radio: {
       width: 22,
       height: 22,
-      borderRadius: 11,
+      borderRadius: 2,
       borderWidth: 2,
       borderColor: theme.inputBorder,
       alignItems: 'center',
@@ -246,7 +257,7 @@ function createStyles(theme: ThemeTokens) {
     radioDot: {
       width: 10,
       height: 10,
-      borderRadius: 5,
+      borderRadius: 1,
       backgroundColor: theme.accent,
     },
     statsRow: {
@@ -267,7 +278,7 @@ function createStyles(theme: ThemeTokens) {
     },
     statValue: {
       color: theme.textPrimary,
-      fontSize: 28,
+      fontSize: 30,
       fontWeight: '800',
       letterSpacing: -0.4,
     },
@@ -290,7 +301,7 @@ function createStyles(theme: ThemeTokens) {
       fontWeight: '800',
     },
     dangerHint: {
-      marginTop: 2,
+      marginTop: 4,
       color: theme.textMuted,
       fontSize: 13,
       fontWeight: '500',
@@ -318,7 +329,7 @@ function createStyles(theme: ThemeTokens) {
       fontWeight: '700',
     },
     footer: {
-      marginTop: 24,
+      marginTop: 20,
       textAlign: 'center',
       color: theme.textMuted,
       fontSize: 13,

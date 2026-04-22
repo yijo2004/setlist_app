@@ -22,14 +22,14 @@ type Props = {
 
 /**
  * Wraps a row with a left-swipe gesture that reveals a Delete action.
- * Tap the Delete pill to invoke `onDelete`. The row snaps back after the tap.
+ * Tap the Delete action to invoke `onDelete`. The row snaps back after the tap.
  */
 export function SwipeableRow({
   children,
   onDelete,
   deleteLabel = 'Delete',
   accessibilityLabel,
-  borderRadius = 12,
+  borderRadius = 0,
 }: Props) {
   const { theme } = useAppTheme();
   const styles = stylesFor(theme, borderRadius);
@@ -89,7 +89,7 @@ function stylesFor(theme: ThemeTokens, radius: number) {
     },
     actionWrap: {
       width: 96,
-      paddingLeft: 10,
+      paddingLeft: 8,
       justifyContent: 'center',
     },
     actionButton: {
